@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CRIMSON FENCER — Playable 2D Pixel Action Prototype</title>
+  <title>CRIMSON FENCER — 2D Pixel Action + Real-Time Normal/Depth Lighting</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -12,14 +12,17 @@
       <div class="brand">
         <span class="dot"></span>
         <h1>CRIMSON FENCER</h1>
-        <span class="badge">PinxerAI v10 · 1× Pixel Engine</span>
+        <span class="badge">PinxerAI v10 · Normal + Depth WebGL Lighting</span>
       </div>
       <div class="controls-bar">
+        <button id="btn-light" class="btn active" title="L">View: LIT</button>
+        <button id="btn-torch" class="btn" title="F">Cursor Light: OFF</button>
+        <button id="btn-quant" class="btn" title="Q">Cel Band: OFF</button>
         <button id="btn-mode" class="btn active" title="B">Boss: FIGHT</button>
         <button id="btn-vfx" class="btn active" title="V">Dash VFX: ON</button>
-        <button id="btn-debug" class="btn" title="P">Pivot/Box: OFF</button>
-        <button id="btn-slow" class="btn" title="T">Speed: 1.0×</button>
-        <button id="btn-sfx" class="btn active" title="M">SFX: ON</button>
+        <button id="btn-debug" class="btn" title="P">Pivot: OFF</button>
+        <button id="btn-slow" class="btn" title="T">1.0×</button>
+        <button id="btn-sfx" class="btn active" title="M">SFX</button>
         <button id="btn-reset" class="btn accent" title="R">Reset [R]</button>
       </div>
     </header>
@@ -28,7 +31,7 @@
       <canvas id="game" width="640" height="360"></canvas>
       <div id="loading" class="loading-overlay">
         <div class="loader-box">
-          <div class="loader-title">LOADING SPRITE SHEETS...</div>
+          <div class="loader-title">LOADING SPRITES, NORMAL & DEPTH MAPS...</div>
           <div class="loader-bar"><div id="loader-fill"></div></div>
         </div>
       </div>
@@ -36,16 +39,18 @@
 
     <footer class="keybar">
       <div class="keys">
-        <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> 이동</span>
-        <span><kbd>Space</kbd> / <kbd>Z</kbd> 점프 (2단)</span>
-        <span><kbd>Shift</kbd> / <kbd>K</kbd> 대시 (무적)</span>
-        <span><kbd>J</kbd> / <kbd>X</kbd> / <kbd>Click</kbd> 찌르기 콤보</span>
-        <span><kbd>H</kbd> 피격 테스트</span>
-        <span><kbd>G</kbd> 쓰러짐 테스트</span>
+        <span><kbd>A</kbd><kbd>D</kbd> 이동</span>
+        <span><kbd>Space</kbd> 점프(2단)</span>
+        <span><kbd>Shift</kbd>/<kbd>K</kbd> 대시</span>
+        <span><kbd>J</kbd>/<kbd>Click</kbd> 찌르기</span>
+        <span><kbd>L</kbd> 라이팅/노말/뎁스 전환</span>
+        <span><kbd>F</kbd> 커서 조명</span>
+        <span><kbd>H</kbd>/<kbd>G</kbd> 피격/사망</span>
       </div>
-      <div class="state-readout" id="state-readout">STATE: IDLE · POS: 0, 0</div>
+      <div class="state-readout" id="state-readout">STATE: IDLE</div>
     </footer>
   </div>
+  <script src="lighting_gl.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

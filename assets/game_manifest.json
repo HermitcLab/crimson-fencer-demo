@@ -115,5 +115,87 @@
         "loop": false
       }
     }
+  },
+  "env": {
+    "far_sky": {
+      "w": 640,
+      "h": 256,
+      "albedo": "env_far_sky_albedo.png",
+      "normal": "env_far_sky_normal.png",
+      "depth": "env_far_sky_depth.png"
+    },
+    "mid_arches": {
+      "w": 320,
+      "h": 256,
+      "albedo": "env_mid_arches_albedo.png",
+      "normal": "env_mid_arches_normal.png",
+      "depth": "env_mid_arches_depth.png"
+    },
+    "bridge_floor": {
+      "w": 256,
+      "h": 96,
+      "albedo": "env_bridge_floor_albedo.png",
+      "normal": "env_bridge_floor_normal.png",
+      "depth": "env_bridge_floor_depth.png"
+    },
+    "platform": {
+      "w": 192,
+      "h": 64,
+      "topY": 13,
+      "leftX": 2,
+      "rightX": 188,
+      "albedo": "env_platform_albedo.png",
+      "normal": "env_platform_normal.png",
+      "depth": "env_platform_depth.png"
+    },
+    "brazier": {
+      "w": 96,
+      "h": 128,
+      "footY": 113,
+      "pivotX": 48,
+      "flameX": 47,
+      "flameY": 40,
+      "albedo": "env_brazier_albedo.png",
+      "normal": "env_brazier_normal.png",
+      "depth": "env_brazier_depth.png"
+    }
+  },
+  "ui": {
+    "portrait": {
+      "file": "ui_portrait.png",
+      "w": 52,
+      "h": 57
+    },
+    "heart_full": {
+      "file": "ui_heart_full.png",
+      "w": 24,
+      "h": 26
+    },
+    "heart_empty": {
+      "file": "ui_heart_empty.png",
+      "w": 24,
+      "h": 24
+    },
+    "dash_icon": {
+      "file": "ui_dash_icon.png",
+      "w": 26,
+      "h": 25
+    },
+    "boss_bar": {
+      "file": "ui_boss_bar.png",
+      "w": 369,
+      "h": 45,
+      "trough": {
+        "x": 46,
+        "y": 23,
+        "w": 279,
+        "h": 13
+      }
+    },
+    "banner": {
+      "file": "ui_banner.png",
+      "w": 290,
+      "h": 57
+    }
   }
 }
