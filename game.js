@@ -43,7 +43,7 @@
     viewMode: 0,       // 0=LIT, 1=ALBEDO, 2=NORMAL, 3=DEPTH, 4=LIGHT_ONLY
     cursorTorch: false,
     quantize: false,
-    bossMode: "fight", // "fight" | "dummy" | "off"
+    bossMode: "all",   // "all" (4 Mobs + Boss) | "mobs" | "boss" | "off"
     dashVfx: true,
     showDebug: false,
     timeScale: 1.0,
@@ -133,12 +133,17 @@
     }
   }
 
-  // Asset loader (characters + env albedo/normal/depth + gothic UI!)
-  const assets = { manifest: null, img: {} };
+  // Asset loader (characters + env albedo/normal/depth + gothic UI + 4 enemy mobs!)
+  const assets = { manifest: null, enemiesManifest: null, img: {} };
   async function loadAllAssets() {
-    const res = await fetch("assets/game_manifest.json");
+    const [res, eRes] = await Promise.all([
+      fetch("assets/game_manifest.json"),
+      fetch("assets/enemies/enemies_manifest.json"),
+    ]);
     const man = await res.json();
+    const eMan = await eRes.json();
     assets.manifest = man;
+    assets.enemiesManifest = eMan;
 
     const files = new Set();
     for (const a of Object.values(man.fencer.actions)) files.add(a.file);
@@ -153,6 +158,11 @@
     }
     if (man.ui) {
       for (const u of Object.values(man.ui)) files.add(u.file);
+    }
+    if (eMan && eMan.enemies) {
+      for (const e of Object.values(eMan.enemies)) {
+        for (const a of Object.values(e.actions)) files.add(`enemies/${a.sheet_1x_rgba}`);
+      }
     }
 
     const list = [...files];
@@ -231,7 +241,7 @@
     btnTorch.classList.toggle("active", opts.cursorTorch);
     btnQuant.textContent = `Cel Band: ${opts.quantize ? "ON" : "OFF"}`;
     btnQuant.classList.toggle("active", opts.quantize);
-    btnMode.textContent = `Boss: ${opts.bossMode.toUpperCase()}`;
+    btnMode.textContent = `Stage: ${opts.bossMode.toUpperCase()}`;
     btnMode.classList.toggle("active", opts.bossMode !== "off");
     btnVfx.textContent = `Dash VFX: ${opts.dashVfx ? "ON" : "OFF"}`;
     btnVfx.classList.toggle("active", opts.dashVfx);
@@ -245,7 +255,12 @@
   function cycleLightView() { opts.viewMode = (opts.viewMode + 1) % VIEW_LABELS.length; syncButtons(); }
   function toggleCursorTorch() { opts.cursorTorch = !opts.cursorTorch; syncButtons(); }
   function toggleQuantize() { opts.quantize = !opts.quantize; syncButtons(); }
-  function cycleBossMode() { opts.bossMode = opts.bossMode === "fight" ? "dummy" : opts.bossMode === "dummy" ? "off" : "fight"; syncButtons(); }
+  function cycleBossMode() {
+    const order = ["all", "mobs", "boss", "off"];
+    opts.bossMode = order[(order.indexOf(opts.bossMode) + 1) % order.length];
+    syncButtons();
+    if (player) resetGame();
+  }
   function toggleDashVfx() { opts.dashVfx = !opts.dashVfx; syncButtons(); }
   function toggleDebug() { opts.showDebug = !opts.showDebug; syncButtons(); }
   function cycleSpeed() { opts.timeScale = opts.timeScale === 1.0 ? 0.5 : opts.timeScale === 0.5 ? 0.25 : 1.0; syncButtons(); }
@@ -335,10 +350,15 @@
   // Entities
   let player = null;
   let boss = null;
+  let mobs = [];
+  let projectiles = [];
+
+  const hasMobs = () => opts.bossMode === "all" || opts.bossMode === "mobs";
+  const hasBoss = () => opts.bossMode === "all" || opts.bossMode === "boss";
 
   function makePlayer() {
     return {
-      x: 340,
+      x: opts.bossMode === "boss" ? 340 : 210,
       y: GROUND_Y,
       vx: 0,
       vy: 0,
@@ -367,7 +387,7 @@
 
   function makeBoss() {
     return {
-      x: 740,
+      x: opts.bossMode === "boss" ? 740 : 1110,
       y: GROUND_Y,
       vx: 0,
       facing: -1,
@@ -442,9 +462,47 @@
     banner = { title: "DEFEATED", sub: "Press [R] to Retry", color: "#ff6688" };
   }
 
+  function makeMobs() {
+    if (!hasMobs() || !assets.enemiesManifest) return [];
+    const spawnSpecs = [
+      { kind: "abyss_slime",     x: 415, y: GROUND_Y, baseY: GROUND_Y, hp: 36, speed: 62, aggro: 260, atkRange: 96,  hbW: 26, hbH: 48, flying: false, ranged: false, minX: 180, maxX: 880 },
+      { kind: "shadow_bat",      x: 520, y: 152,      baseY: 152,      hp: 30, speed: 92, aggro: 310, atkRange: 95,  hbW: 32, hbH: 42, flying: true,  ranged: false, minX: 260, maxX: 980 },
+      { kind: "skeleton_knight", x: 640, y: GROUND_Y, baseY: GROUND_Y, hp: 56, speed: 68, aggro: 300, atkRange: 122, hbW: 32, hbH: 96, flying: false, ranged: false, minX: 420, maxX: 1020 },
+      { kind: "cultist_mage",    x: 678, y: 194,      baseY: 194,      hp: 44, speed: 46, aggro: 380, atkRange: 310, hbW: 28, hbH: 104, flying: false, ranged: true,  minX: 604, maxX: 752 },
+    ];
+    return spawnSpecs.map((s) => ({
+      ...s,
+      maxHp: s.hp,
+      vx: 0,
+      vy: 0,
+      facing: -1,
+      state: "idle",
+      stateTimer: 0.4 + Math.random() * 0.6,
+      atkCooldown: 0.8 + Math.random() * 0.7,
+      animTime: 0,
+      animFrame: 0,
+      hitDealt: false,
+      flashTimer: 0,
+      dead: false,
+      deathFade: 1.0,
+      bobPhase: Math.random() * Math.PI * 2,
+    }));
+  }
+
+  function setMobState(m, next) {
+    if (m.state !== next) {
+      m.state = next;
+      m.animTime = 0;
+      m.animFrame = 0;
+      m.hitDealt = false;
+    }
+  }
+
   function resetGame() {
     player = makePlayer();
     boss = makeBoss();
+    mobs = makeMobs();
+    projectiles = [];
     particles = [];
     worldBursts = [];
     popups = [];
@@ -453,7 +511,7 @@
     shakeMag = 0;
     shakeT = 0;
     banner = null;
-    camX = Math.max(0, Math.min(WORLD_W - W, player.x - W * 0.4));
+    camX = Math.max(0, Math.min(WORLD_W - W, player.x - W * 0.30));
   }
 
   // Physics constants
@@ -596,18 +654,49 @@
       const activeHit = p.atkVariant === "thrust_b"
         ? (p.animFrame >= 2 && p.animFrame <= 7)
         : (p.animFrame >= 5 && p.animFrame <= 12);
-      if (activeHit && !p.atkHitDone && boss && !boss.dead && opts.bossMode !== "off") {
+      if (activeHit && !p.atkHitDone) {
         const reach = p.atkVariant === "thrust_a" ? 128 : 108;
         const hx0 = p.facing > 0 ? p.x + 8 : p.x - reach;
         const hx1 = p.facing > 0 ? p.x + reach : p.x - 8;
         const hy0 = p.y - 88;
         const hy1 = p.y - 16;
-        const bx0 = boss.x - 52, bx1 = boss.x + 52, by0 = boss.y - 188, by1 = boss.y;
-        if (hx1 > bx0 && hx0 < bx1 && hy1 > by0 && hy0 < by1) {
-          p.atkHitDone = true;
-          const dmg = p.atkVariant === "thrust_a" ? 24 : 16;
-          damageBoss(dmg, p.facing, (hx0 + hx1) * 0.5, p.y - 62);
+        const dmg = p.atkVariant === "thrust_a" ? 24 : 16;
+        let landed = false;
+
+        // 1) Deflect enemy spell orbs with crisp rapier parry!
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const pr = projectiles[i];
+          if (pr.x + 10 > hx0 && pr.x - 10 < hx1 && pr.y + 10 > hy0 && pr.y - 10 < hy1) {
+            spawnSparks(pr.x, pr.y, 12, "#ffffff", "#ff5c88", 190);
+            addFlashLight(pr.x, pr.y, 128, 1.0, 0.85, 0.9, 2.0, 140, 0.14);
+            spawnPopup(pr.x, pr.y - 16, "PARRY!", "#6ed7ff");
+            playSfx("hit");
+            projectiles.splice(i, 1);
+            landed = true;
+          }
         }
+
+        // 2) Hit any enemy mobs in blade reach!
+        for (const m of mobs) {
+          if (m.dead) continue;
+          const mx0 = m.x - m.hbW, mx1 = m.x + m.hbW;
+          const my0 = m.flying ? (m.y - m.hbH * 0.5) : (m.y - m.hbH);
+          const my1 = m.flying ? (m.y + m.hbH * 0.5) : m.y;
+          if (hx1 > mx0 && hx0 < mx1 && hy1 > my0 && hy0 < my1) {
+            damageMob(m, dmg, p.facing, (Math.max(hx0, mx0) + Math.min(hx1, mx1)) * 0.5, (Math.max(hy0, my0) + Math.min(hy1, my1)) * 0.5);
+            landed = true;
+          }
+        }
+
+        // 3) Hit Boss if active!
+        if (boss && !boss.dead && hasBoss()) {
+          const bx0 = boss.x - 52, bx1 = boss.x + 52, by0 = boss.y - 188, by1 = boss.y;
+          if (hx1 > bx0 && hx0 < bx1 && hy1 > by0 && hy0 < by1) {
+            damageBoss(dmg, p.facing, (hx0 + hx1) * 0.5, p.y - 62);
+            landed = true;
+          }
+        }
+        if (landed) p.atkHitDone = true;
       }
     } else {
       if (moveDir !== 0) p.facing = moveDir;
@@ -687,9 +776,161 @@
     }
   }
 
+  function damageMob(m, dmg, hitDir, sx, sy) {
+    m.hp = Math.max(0, m.hp - dmg);
+    m.flashTimer = 0.12;
+    hitstop = 0.04;
+    addShake(dmg >= 20 ? 4.2 : 2.6, 0.11);
+    playSfx("hit");
+    spawnSparks(sx, sy, dmg >= 20 ? 15 : 10, "#ffffff", "#ff6688", 195);
+    addFlashLight(sx, sy, 130, 1.0, 0.80, 0.72, 2.3, 155, 0.16);
+    spawnPopup(sx, sy - 22, `${dmg}`, dmg >= 20 ? "#ffd966" : "#ffffff");
+    m.vx = hitDir * (m.kind === "abyss_slime" ? 140 : 110);
+    setMobState(m, "hit");
+    if (m.hp <= 0) {
+      m.dead = true;
+      spawnSparks(m.x, m.flying ? m.y : m.y - m.hbH * 0.5, 24, "#ff5577", "#c47dff", 210);
+      addFlashLight(m.x, m.flying ? m.y : m.y - 40, 135, 1.0, 0.35, 0.55, 2.5, 190, 0.28);
+      if (opts.bossMode === "mobs" && mobs.every((o) => o.dead)) {
+        banner = { title: "WAVE CLEARED", sub: "All 4 Gothic Mobs Defeated · Press [R] to Replay", color: "#ffd966" };
+      }
+    }
+  }
+
+  function updateMobs(dt) {
+    if (!hasMobs() || !assets.enemiesManifest) return;
+    for (const m of mobs) {
+      const spec = assets.enemiesManifest.enemies[m.kind];
+      if (!spec) continue;
+      if (m.flashTimer > 0) m.flashTimer = Math.max(0, m.flashTimer - dt);
+      if (m.atkCooldown > 0) m.atkCooldown = Math.max(0, m.atkCooldown - dt);
+      m.bobPhase += dt * 3.4;
+
+      if (m.dead) {
+        m.deathFade = Math.max(0, m.deathFade - dt * 2.1);
+        advanceEnemyAnim(m, spec.actions.hit, dt);
+        continue;
+      }
+
+      const dx = player.x - m.x;
+      const dy = (player.y - 48) - (m.flying ? m.y : (m.y - m.hbH * 0.5));
+      const dist = Math.hypot(dx, dy);
+
+      if (m.state === "hit") {
+        m.x = Math.max(m.minX, Math.min(m.maxX, m.x + m.vx * dt));
+        m.vx *= Math.pow(0.02, dt);
+        advanceEnemyAnim(m, spec.actions.hit, dt);
+        if (m.animTime >= 9 / 12) {
+          setMobState(m, "idle");
+          m.stateTimer = 0.32;
+        }
+        continue;
+      }
+
+      if (m.state === "attack") {
+        const act = spec.actions.attack;
+        advanceEnemyAnim(m, act, dt);
+
+        if (m.ranged) {
+          if (m.animFrame === 6 && !m.hitDealt) {
+            m.hitDealt = true;
+            playSfx("slash");
+            const ox = m.x + m.facing * 36;
+            const oy = m.y - 72;
+            const tx = player.x - ox;
+            const ty = (player.y - 46) - oy;
+            const len = Math.max(1, Math.hypot(tx, ty));
+            projectiles.push({ x: ox, y: oy, vx: (tx / len) * 210, vy: (ty / len) * 210, life: 2.6 });
+            addFlashLight(ox, oy, 132, 1.0, 0.22, 0.36, 2.4, 180, 0.24);
+          }
+        } else {
+          if (m.animFrame >= 4 && m.animFrame <= 7) {
+            m.x = Math.max(m.minX, Math.min(m.maxX, m.x + m.facing * (m.kind === "shadow_bat" ? 135 : 85) * dt));
+            if (m.flying) m.y += Math.sign(dy) * 55 * dt;
+          }
+          const isActive = m.animFrame >= 5 && m.animFrame <= 7;
+          const playerIframes = player.dashTimer > 0 || player.invulnTimer > 0;
+          if (isActive && !m.hitDealt && !playerIframes && player.state !== "death") {
+            const reach = m.kind === "skeleton_knight" ? 115 : m.kind === "abyss_slime" ? 86 : 64;
+            const hx0 = m.facing < 0 ? m.x - reach : m.x - 10;
+            const hx1 = m.facing < 0 ? m.x + 10 : m.x + reach;
+            const hy0 = m.flying ? (m.y - 26) : (m.y - m.hbH);
+            const hy1 = m.flying ? (m.y + 26) : m.y;
+            const px0 = player.x - 20, px1 = player.x + 20, py0 = player.y - 84, py1 = player.y;
+            if (hx1 > px0 && hx0 < px1 && hy1 > py0 && hy0 < py1) {
+              m.hitDealt = true;
+              triggerPlayerHurt(m.facing, 1);
+            }
+          }
+        }
+
+        if (m.animTime >= act.num_frames / act.fps) {
+          setMobState(m, "idle");
+          m.atkCooldown = m.ranged ? 1.85 : 1.15;
+          m.stateTimer = 0.45;
+        }
+        continue;
+      }
+
+      if (player.state === "death") {
+        setMobState(m, "idle");
+        advanceEnemyAnim(m, spec.actions.idle, dt);
+        continue;
+      }
+      if (dist < m.aggro) m.facing = dx < 0 ? -1 : 1;
+      m.stateTimer -= dt;
+
+      if (m.flying) {
+        const wantY = dist < m.aggro ? Math.max(115, Math.min(242, player.y - 68)) : (m.baseY + Math.sin(m.bobPhase) * 14);
+        m.y += (wantY - m.y) * Math.min(1, dt * 2.5);
+      }
+
+      if (dist < m.atkRange && m.atkCooldown <= 0) {
+        setMobState(m, "attack");
+      } else if (dist < m.aggro && (!m.ranged || dist > 165)) {
+        setMobState(m, "move");
+        const hopMult = (m.kind === "abyss_slime") ? ((m.animFrame >= 4 && m.animFrame <= 8) ? 1.7 : 0.25) : 1.0;
+        m.x = Math.max(m.minX, Math.min(m.maxX, m.x + m.facing * m.speed * hopMult * dt));
+        advanceEnemyAnim(m, spec.actions.move, dt);
+      } else {
+        setMobState(m, "idle");
+        advanceEnemyAnim(m, spec.actions.idle, dt);
+      }
+    }
+
+    const playerIframes = player.dashTimer > 0 || player.invulnTimer > 0;
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const pr = projectiles[i];
+      pr.life -= dt;
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+      if (Math.random() < 0.45) {
+        particles.push({ x: pr.x, y: pr.y, vx: (Math.random() - 0.5) * 28, vy: (Math.random() - 0.5) * 28, g: 0, life: 0.22, maxLife: 0.22, color: "#ff446e", size: 2 });
+      }
+      if (!playerIframes && player.state !== "death") {
+        if (Math.abs(pr.x - player.x) < 22 && pr.y > player.y - 84 && pr.y < player.y) {
+          triggerPlayerHurt(Math.sign(pr.vx) || -1, 1);
+          projectiles.splice(i, 1);
+          continue;
+        }
+      }
+      if (pr.life <= 0 || pr.x < 0 || pr.x > WORLD_W || pr.y > GROUND_Y) {
+        spawnSparks(pr.x, Math.min(pr.y, GROUND_Y - 2), 8, "#ff446e", "#ffd0d8", 110);
+        projectiles.splice(i, 1);
+      }
+    }
+  }
+
+  function advanceEnemyAnim(m, act, dt) {
+    m.animTime += dt;
+    const raw = Math.floor(m.animTime * act.fps);
+    const loopLen = act.loop ? Math.max(1, act.num_frames - 1) : act.num_frames;
+    m.animFrame = act.loop ? (raw % loopLen) : Math.min(act.num_frames - 1, raw);
+  }
+
   function updateBoss(dt) {
     const b = boss;
-    if (!b || opts.bossMode === "off") return;
+    if (!b || !hasBoss()) return;
     if (b.flashTimer > 0) b.flashTimer = Math.max(0, b.flashTimer - dt);
     if (b.hpTrail > b.hp) b.hpTrail = Math.max(b.hp, b.hpTrail - 72 * dt);
 
@@ -1001,7 +1242,7 @@
     }
 
     // 3) Boss Abyssal Aura Light
-    if (boss && opts.bossMode !== "off" && !boss.dead) {
+    if (boss && hasBoss() && !boss.dead && Math.abs((boss.x - cx) - W * 0.5) < W * 0.85) {
       const slamWindup = boss.state === "slam" && boss.animFrame >= 4 && boss.animFrame <= 10;
       lights.push({
         x: boss.x - cx + boss.facing * 24,
@@ -1012,6 +1253,19 @@
         g: slamWindup ? 0.28 : 0.24,
         b: slamWindup ? 0.32 : 0.86,
         intensity: slamWindup ? 1.65 : 0.72,
+      });
+    }
+
+    // 3.5) Flying Cultist Spell Orbs cast real-time crimson light across the normal-mapped arches!
+    for (const pr of projectiles) {
+      if (lights.length >= (opts.cursorTorch ? 7 : 8)) break;
+      lights.push({
+        x: pr.x - cx,
+        y: pr.y,
+        z: 126,
+        radius: 135,
+        r: 1.0, g: 0.22, b: 0.42,
+        intensity: 1.85,
       });
     }
 
@@ -1172,8 +1426,9 @@
       ctx.fillText(txt, W - tw - 3, 22);
     }
 
-    // 2) Bottom-Center: Model-Generated Horned Gothic Boss HP Bar!
-    if (boss && opts.bossMode !== "off" && !boss.dead) {
+    // 2) Bottom-Center: Model-Generated Horned Gothic Boss HP Bar (shown in BOSS mode or once player nears Boss in ALL mode!)
+    const showBossBar = boss && hasBoss() && !boss.dead && (opts.bossMode === "boss" || Math.abs(player.x - boss.x) < 520 || boss.hp < boss.maxHp);
+    if (showBossBar) {
       const barImg = assets.img[ui.boss_bar.file];
       const bw = ui.boss_bar.w;
       const bh = ui.boss_bar.h;
@@ -1259,7 +1514,7 @@
     const fgAlphaScale = (opts.viewMode === 2 || opts.viewMode === 3) ? 0.25 : 1.0;
 
     // 2) Boss
-    if (boss && opts.bossMode !== "off" && boss.deathFade > 0) {
+    if (boss && hasBoss() && boss.deathFade > 0) {
       drawShadow(boss.x, GROUND_Y, 0, 58);
       if (boss.state === "slam" && boss.animFrame >= 4 && boss.animFrame <= 9) {
         const tx = Math.round((boss.facing < 0 ? boss.x - 175 : boss.x - 10) - camX);
@@ -1284,6 +1539,71 @@
         ctx.fillStyle = "#ff4466";
         ctx.fillRect(bx - 1, boss.y - 196, 2, 200);
       }
+    }
+
+    // 2.5) 4 Gothic Enemy Mobs (unified pivot per enemy!)
+    if (hasMobs() && assets.enemiesManifest) {
+      for (const m of mobs) {
+        if (m.deathFade <= 0) continue;
+        const spec = assets.enemiesManifest.enemies[m.kind];
+        const act = spec.actions[m.state];
+        const img = assets.img[`enemies/${act.sheet_1x_rgba}`];
+        if (!img) continue;
+
+        let mShY = m.flying ? GROUND_Y : m.y;
+        if (m.flying) {
+          for (const pl of PLATFORMS) {
+            if (m.x >= pl.x && m.x <= pl.x + pl.w && m.y < pl.y) mShY = Math.min(mShY, pl.y);
+          }
+        }
+        drawShadow(m.x, mShY, Math.max(0, mShY - m.y), m.kind === "abyss_slime" ? 22 : 24);
+
+        const sx = Math.round(m.x - camX);
+        const sy = Math.round(m.y);
+        const flip = m.facing !== -1;
+        ctx.save();
+        ctx.globalAlpha = m.deathFade * fgAlphaScale;
+        ctx.translate(sx, sy);
+        if (flip) ctx.scale(-1, 1);
+        ctx.drawImage(
+          img,
+          m.animFrame * spec.frame_w_1x, 0, spec.frame_w_1x, spec.frame_h_1x,
+          -spec.pivot_x_1x, -spec.pivot_y_1x, spec.frame_w_1x, spec.frame_h_1x
+        );
+        if (m.flashTimer > 0) {
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = 0.5;
+          ctx.drawImage(
+            img,
+            m.animFrame * spec.frame_w_1x, 0, spec.frame_w_1x, spec.frame_h_1x,
+            -spec.pivot_x_1x, -spec.pivot_y_1x, spec.frame_w_1x, spec.frame_h_1x
+          );
+        }
+        ctx.restore();
+
+        if (!m.dead && m.hp < m.maxHp) {
+          const bw = 34, bx = sx - bw / 2;
+          const by = (m.flying ? sy - 38 : sy - m.hbH - 12);
+          ctx.fillStyle = "#0a0c14";
+          ctx.fillRect(bx - 1, by - 1, bw + 2, 5);
+          ctx.fillStyle = "#321824";
+          ctx.fillRect(bx, by, bw, 3);
+          ctx.fillStyle = "#e63e64";
+          ctx.fillRect(bx, by, Math.round(bw * (m.hp / m.maxHp)), 3);
+        }
+      }
+    }
+
+    // 2.6) Cultist Mage Crimson Spell Orbs (crisp 1x pixel fireballs!)
+    for (const pr of projectiles) {
+      const sx = Math.round(pr.x - camX);
+      const sy = Math.round(pr.y);
+      ctx.fillStyle = "rgba(255, 52, 92, 0.35)";
+      ctx.fillRect(sx - 7, sy - 7, 14, 14);
+      ctx.fillStyle = "#e62e58";
+      ctx.fillRect(sx - 4, sy - 4, 8, 8);
+      ctx.fillStyle = "#ffd6e0";
+      ctx.fillRect(sx - 2, sy - 2, 4, 4);
     }
 
     // 3) World-space Dash Sonic Burst Rings
@@ -1385,6 +1705,7 @@
       hitstop = Math.max(0, hitstop - rawDt);
     } else {
       updatePlayer(dt);
+      updateMobs(dt);
       updateBoss(dt);
       updateVfx(dt);
 

@@ -1,0 +1,565 @@
+{
+  "title": "Crimson Fencer \u2014 Enemy Mob Pack (PinxerAI v10)",
+  "engine": "pinxer-v10: Krea 2 C2S-Up2x 4+4 T2P base + MiniMax-H3 Ref2VA + Sol1x-Crisp + BiRefNetV2Pixel hybrid chroma cutout",
+  "facing": "left",
+  "fps": 12,
+  "frame_duration_ms": 83,
+  "sheet_layout": "horizontal strip, frames left-to-right, each frame = frame_w_1x x frame_h_1x",
+  "pivot_convention": "pivot_x = body center X; pivot_y = ground contact Y (ground mobs) or body center Y (flying)",
+  "enemies": {
+    "skeleton_knight": {
+      "label": "SKELETON KNIGHT",
+      "type": "ground",
+      "frame_w_1x": 240,
+      "frame_h_1x": 176,
+      "pivot_x_1x": 160,
+      "pivot_y_1x": 169,
+      "pivot_normalized": [
+        0.6667,
+        0.9602
+      ],
+      "body_size_1x": [
+        114,
+        109
+      ],
+      "palette_colors": 40,
+      "standing_1x_rgba": "skeleton_knight/standing_1x_rgba.png",
+      "actions": {
+        "idle": {
+          "num_frames": 11,
+          "fps": 12,
+          "loop": true,
+          "frame_w_1x": 240,
+          "frame_h_1x": 176,
+          "pivot_x_1x": 160,
+          "pivot_y_1x": 169,
+          "sheet_1x_rgba": "skeleton_knight/idle_sheet_1x_rgba.png",
+          "preview_gif_2x": "skeleton_knight/idle_2x.gif",
+          "touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          },
+          "source_clip": "skeleton_knight_idle",
+          "seed": 51010,
+          "h3_canvas_1x": [
+            184,
+            152
+          ],
+          "h3_touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          }
+        },
+        "move": {
+          "num_frames": 11,
+          "fps": 12,
+          "loop": true,
+          "frame_w_1x": 240,
+          "frame_h_1x": 176,
+          "pivot_x_1x": 160,
+          "pivot_y_1x": 169,
+          "sheet_1x_rgba": "skeleton_knight/move_sheet_1x_rgba.png",
+          "preview_gif_2x": "skeleton_knight/move_2x.gif",
+          "touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          },
+          "source_clip": "skeleton_knight_move_r2",
+          "seed": 51120,
+          "h3_canvas_1x": [
+            192,
+            152
+          ],
+          "h3_touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          }
+        },
+        "attack": {
+          "num_frames": 11,
+          "fps": 12,
+          "loop": false,
+          "frame_w_1x": 240,
+          "frame_h_1x": 176,
+          "pivot_x_1x": 160,
+          "pivot_y_1x": 169,
+          "sheet_1x_rgba": "skeleton_knight/attack_sheet_1x_rgba.png",
+          "preview_gif_2x": "skeleton_knight/attack_2x.gif",
+          "touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          },
+          "source_clip": "skeleton_knight_attack_r2",
+          "seed": 51130,
+          "h3_canvas_1x": [
+            256,
+            200
+          ],
+          "h3_touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          }
+        },
+        "hit": {
+          "num_frames": 11,
+          "fps": 12,
+          "loop": false,
+          "frame_w_1x": 240,
+          "frame_h_1x": 176,
+          "pivot_x_1x": 160,
+          "pivot_y_1x": 169,
+          "sheet_1x_rgba": "skeleton_knight/hit_sheet_1x_rgba.png",
+          "preview_gif_2x": "skeleton_knight/hit_2x.gif",
+          "touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          },
+          "source_clip": "skeleton_knight_hit",
+          "seed": 51040,
+          "h3_canvas_1x": [
+            232,
+            152
+          ],
+          "h3_touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          }
+        }
+      },
+      "clipped_px_on_unify": 0
+    },
+    "shadow_bat": {
+      "label": "SHADOW BAT",
+      "type": "flying",
+      "frame_w_1x": 152,
+      "frame_h_1x": 184,
+      "pivot_x_1x": 84,
+      "pivot_y_1x": 80,
+      "pivot_normalized": [
+        0.5526,
+        0.4348
+      ],
+      "body_size_1x": [
+        102,
+        65
+      ],
+      "palette_colors": 32,
+      "standing_1x_rgba": "shadow_bat/standing_1x_rgba.png",
+      "actions": {
+        "idle": {
+          "num_frames": 11,
+          "fps": 12,
+          "loop": true,
+          "frame_w_1x": 152,
+          "frame_h_1x": 184,
+          "pivot_x_1x": 84,
+          "pivot_y_1x": 80,
+          "sheet_1x_rgba": "shadow_bat/idle_sheet_1x_rgba.png",
+          "preview_gif_2x": "shadow_bat/idle_2x.gif",
+          "touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          },
+          "source_clip": "shadow_bat_idle_r2",
+          "seed": 52110,
+          "h3_canvas_1x": [
+            160,
+            176
+          ],
+          "h3_touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          }
+        },
+        "move": {
+          "num_frames": 11,
+          "fps": 12,
+          "loop": true,
+          "frame_w_1x": 152,
+          "frame_h_1x": 184,
+          "pivot_x_1x": 84,
+          "pivot_y_1x": 80,
+          "sheet_1x_rgba": "shadow_bat/move_sheet_1x_rgba.png",
+          "preview_gif_2x": "shadow_bat/move_2x.gif",
+          "touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          },
+          "source_clip": "shadow_bat_move_r3",
+          "seed": 52227,
+          "h3_canvas_1x": [
+            168,
+            176
+          ],
+          "h3_touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          }
+        },
+        "attack": {
+          "num_frames": 11,
+          "fps": 12,
+          "loop": false,
+          "frame_w_1x": 152,
+          "frame_h_1x": 184,
+          "pivot_x_1x": 84,
+          "pivot_y_1x": 80,
+          "sheet_1x_rgba": "shadow_bat/attack_sheet_1x_rgba.png",
+          "preview_gif_2x": "shadow_bat/attack_2x.gif",
+          "touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          },
+          "source_clip": "shadow_bat_attack_r2",
+          "seed": 52130,
+          "h3_canvas_1x": [
+            216,
+            184
+          ],
+          "h3_touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          }
+        },
+        "hit": {
+          "num_frames": 11,
+          "fps": 12,
+          "loop": false,
+          "frame_w_1x": 152,
+          "frame_h_1x": 184,
+          "pivot_x_1x": 84,
+          "pivot_y_1x": 80,
+          "sheet_1x_rgba": "shadow_bat/hit_sheet_1x_rgba.png",
+          "preview_gif_2x": "shadow_bat/hit_2x.gif",
+          "touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          },
+          "source_clip": "shadow_bat_hit_r3",
+          "seed": 52247,
+          "h3_canvas_1x": [
+            192,
+            176
+          ],
+          "h3_touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          }
+        }
+      },
+      "clipped_px_on_unify": 0
+    },
+    "abyss_slime": {
+      "label": "ABYSS SLIME",
+      "type": "ground",
+      "frame_w_1x": 208,
+      "frame_h_1x": 128,
+      "pivot_x_1x": 148,
+      "pivot_y_1x": 121,
+      "pivot_normalized": [
+        0.7115,
+        0.9453
+      ],
+      "body_size_1x": [
+        60,
+        64
+      ],
+      "palette_colors": 32,
+      "standing_1x_rgba": "abyss_slime/standing_1x_rgba.png",
+      "actions": {
+        "idle": {
+          "num_frames": 11,
+          "fps": 12,
+          "loop": true,
+          "frame_w_1x": 208,
+          "frame_h_1x": 128,
+          "pivot_x_1x": 148,
+          "pivot_y_1x": 121,
+          "sheet_1x_rgba": "abyss_slime/idle_sheet_1x_rgba.png",
+          "preview_gif_2x": "abyss_slime/idle_2x.gif",
+          "touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          },
+          "source_clip": "abyss_slime_idle",
+          "seed": 53010,
+          "h3_canvas_1x": [
+            120,
+            104
+          ],
+          "h3_touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          }
+        },
+        "move": {
+          "num_frames": 11,
+          "fps": 12,
+          "loop": true,
+          "frame_w_1x": 208,
+          "frame_h_1x": 128,
+          "pivot_x_1x": 148,
+          "pivot_y_1x": 121,
+          "sheet_1x_rgba": "abyss_slime/move_sheet_1x_rgba.png",
+          "preview_gif_2x": "abyss_slime/move_2x.gif",
+          "touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          },
+          "source_clip": "abyss_slime_move",
+          "seed": 53020,
+          "h3_canvas_1x": [
+            120,
+            136
+          ],
+          "h3_touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          }
+        },
+        "attack": {
+          "num_frames": 11,
+          "fps": 12,
+          "loop": false,
+          "frame_w_1x": 208,
+          "frame_h_1x": 128,
+          "pivot_x_1x": 148,
+          "pivot_y_1x": 121,
+          "sheet_1x_rgba": "abyss_slime/attack_sheet_1x_rgba.png",
+          "preview_gif_2x": "abyss_slime/attack_2x.gif",
+          "touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          },
+          "source_clip": "abyss_slime_attack_r2",
+          "seed": 53130,
+          "h3_canvas_1x": [
+            200,
+            112
+          ],
+          "h3_touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          }
+        },
+        "hit": {
+          "num_frames": 11,
+          "fps": 12,
+          "loop": false,
+          "frame_w_1x": 208,
+          "frame_h_1x": 128,
+          "pivot_x_1x": 148,
+          "pivot_y_1x": 121,
+          "sheet_1x_rgba": "abyss_slime/hit_sheet_1x_rgba.png",
+          "preview_gif_2x": "abyss_slime/hit_2x.gif",
+          "touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          },
+          "source_clip": "abyss_slime_hit",
+          "seed": 53040,
+          "h3_canvas_1x": [
+            136,
+            104
+          ],
+          "h3_touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          }
+        }
+      },
+      "clipped_px_on_unify": 0
+    },
+    "cultist_mage": {
+      "label": "CULTIST MAGE",
+      "type": "ground",
+      "frame_w_1x": 208,
+      "frame_h_1x": 176,
+      "pivot_x_1x": 119,
+      "pivot_y_1x": 169,
+      "pivot_normalized": [
+        0.5721,
+        0.9602
+      ],
+      "body_size_1x": [
+        107,
+        116
+      ],
+      "palette_colors": 40,
+      "standing_1x_rgba": "cultist_mage/standing_1x_rgba.png",
+      "actions": {
+        "idle": {
+          "num_frames": 11,
+          "fps": 12,
+          "loop": true,
+          "frame_w_1x": 208,
+          "frame_h_1x": 176,
+          "pivot_x_1x": 119,
+          "pivot_y_1x": 169,
+          "sheet_1x_rgba": "cultist_mage/idle_sheet_1x_rgba.png",
+          "preview_gif_2x": "cultist_mage/idle_2x.gif",
+          "touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          },
+          "source_clip": "cultist_mage_idle_r2",
+          "seed": 54110,
+          "h3_canvas_1x": [
+            168,
+            160
+          ],
+          "h3_touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          }
+        },
+        "move": {
+          "num_frames": 11,
+          "fps": 12,
+          "loop": true,
+          "frame_w_1x": 208,
+          "frame_h_1x": 176,
+          "pivot_x_1x": 119,
+          "pivot_y_1x": 169,
+          "sheet_1x_rgba": "cultist_mage/move_sheet_1x_rgba.png",
+          "preview_gif_2x": "cultist_mage/move_2x.gif",
+          "touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          },
+          "source_clip": "cultist_mage_move_r2",
+          "seed": 54120,
+          "h3_canvas_1x": [
+            176,
+            160
+          ],
+          "h3_touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          }
+        },
+        "attack": {
+          "num_frames": 11,
+          "fps": 12,
+          "loop": false,
+          "frame_w_1x": 208,
+          "frame_h_1x": 176,
+          "pivot_x_1x": 119,
+          "pivot_y_1x": 169,
+          "sheet_1x_rgba": "cultist_mage/attack_sheet_1x_rgba.png",
+          "preview_gif_2x": "cultist_mage/attack_2x.gif",
+          "touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          },
+          "source_clip": "cultist_mage_attack_r3",
+          "seed": 54237,
+          "h3_canvas_1x": [
+            264,
+            192
+          ],
+          "h3_touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          }
+        },
+        "hit": {
+          "num_frames": 11,
+          "fps": 12,
+          "loop": false,
+          "frame_w_1x": 208,
+          "frame_h_1x": 176,
+          "pivot_x_1x": 119,
+          "pivot_y_1x": 169,
+          "sheet_1x_rgba": "cultist_mage/hit_sheet_1x_rgba.png",
+          "preview_gif_2x": "cultist_mage/hit_2x.gif",
+          "touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          },
+          "source_clip": "cultist_mage_hit",
+          "seed": 54040,
+          "h3_canvas_1x": [
+            216,
+            160
+          ],
+          "h3_touch_edges": {
+            "L": 0,
+            "R": 0,
+            "T": 0,
+            "B": 0
+          }
+        }
+      },
+      "clipped_px_on_unify": 0
+    }
+  },
+  "showcase": {
+    "grid_gif": "enemies_showcase_grid.gif",
+    "grid_still": "enemies_showcase_grid_still.png",
+    "lightbg_audit": "enemies_lightbg_audit_3x.png",
+    "grid_cycle_frames": 22
+  }
+}
