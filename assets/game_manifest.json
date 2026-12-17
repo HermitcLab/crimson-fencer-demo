@@ -15,8 +15,8 @@
       },
       "run": {
         "file": "fencer68_run.png",
-        "frames": 27,
-        "fps": 14,
+        "frames": 8,
+        "fps": 12,
         "loop": true,
         "label": "RUN (BOUNCE)"
       },
