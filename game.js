@@ -12,7 +12,9 @@
   const W = 640;
   const H = 360;
   const WORLD_W = 1360;
-  const GROUND_Y = 308;
+  const FLOOR_TOP_Y = 282;  // Top rear curb of 3/4 walkable stone flagstone deck (deck spans y=282..310)
+  const GROUND_Y = 300;     // Characters walk squarely in the middle of the 3/4 stone flagstone walkway!
+  const BRAZIER_Y = 290;    // Braziers stand along the rear stone deck so characters pass in front!
 
   // Strict Integer Physical-Pixel Scaling (zero fractional mixels even on 125%/150% HiDPI!)
   let pixelScaleK = 1;
@@ -689,9 +691,9 @@
       playSfx("dash");
       addShake(2.2, 0.08);
       // Bright crimson-cyan dash entry flash illuminating nearby arches & bridge bricks!
-      addFlashLight(p.x - p.dashDir * 10, p.y - 46, 132, 1.0, 0.36, 0.56, 2.3, 195, 0.22);
+      addFlashLight(p.x - p.dashDir * 8, p.y - 30, 132, 1.0, 0.36, 0.56, 2.2, 180, 0.22);
       if (opts.dashVfx) {
-        worldBursts.push({ x: p.x - p.dashDir * 14, y: p.y - 46, facing: p.dashDir, t: 0, frame: 0 });
+        worldBursts.push({ x: p.x - p.dashDir * 10, y: p.y - 30, facing: p.dashDir, t: 0, frame: 0 });
       }
     }
 
@@ -757,14 +759,14 @@
       p.atkTimer -= dt;
       p.vx *= Math.pow(0.02, dt);
       const activeHit = p.atkVariant === "thrust_b"
-        ? (p.animFrame >= 2 && p.animFrame <= 7)
-        : (p.animFrame >= 5 && p.animFrame <= 12);
+        ? (p.animFrame >= 3 && p.animFrame <= 8)
+        : (p.animFrame >= 3 && p.animFrame <= 8);
       if (activeHit && !p.atkHitDone) {
-        const reach = p.atkVariant === "thrust_a" ? 128 : 108;
-        const hx0 = p.facing > 0 ? p.x + 8 : p.x - reach;
-        const hx1 = p.facing > 0 ? p.x + reach : p.x - 8;
-        const hy0 = p.y - 88;
-        const hy1 = p.y - 16;
+        const reach = p.atkVariant === "thrust_a" ? 88 : 76;
+        const hx0 = p.facing > 0 ? p.x + 4 : p.x - reach;
+        const hx1 = p.facing > 0 ? p.x + reach : p.x - 4;
+        const hy0 = p.y - 58;
+        const hy1 = p.y - 8;
         const dmg = p.atkVariant === "thrust_a" ? 24 : 16;
         let landed = false;
 
@@ -1190,7 +1192,7 @@
     const braz = assets.manifest.env?.brazier;
     if (braz && Math.random() < Math.min(0.65, dt * 36)) {
       const bx = BRAZIERS[Math.floor(Math.random() * BRAZIERS.length)];
-      const fy = GROUND_Y - (braz.footY - braz.flameY);
+      const fy = BRAZIER_Y - (braz.footY - braz.flameY);
       particles.push({
         x: bx + (Math.random() - 0.5) * 10,
         y: fy - 4,
@@ -1253,22 +1255,19 @@
       gDep.g.drawImage(imD, ix, iy);
     };
 
-    // Layer 0: Far Moonlit Sky & Cathedral Spires (drawn at y=52..308 so the full moon
-    // shines dramatically THROUGH the pointed gothic archways and the misty mountains meet GROUND_Y seamlessly!)
-    const skyY = GROUND_Y - env.far_sky.h; // 308 - 256 = 52
+    // Layer 0: Far Moonlit Sky & Cathedral Spires meeting the rear bridge curb (FLOOR_TOP_Y=282)
+    const skyY = FLOOR_TOP_Y - env.far_sky.h; // 282 - 256 = 26
     const skyOff = Math.round(cx * 0.08) % env.far_sky.w;
     drawTri(skyA, skyN, skyD, -skyOff, skyY);
     if (skyOff > 0) drawTri(skyA, skyN, skyD, env.far_sky.w - skyOff, skyY);
-    // Upper dark night sky above skyY (behind top gothic vault)
     gAlb.g.fillStyle = "#0b0d17";
     gAlb.g.fillRect(0, 0, W, skyY + 1);
 
-    // Layer 1: Transparent Gothic Cathedral Colonnade Arches (0.46x parallax!)
+    // Layer 1: Transparent Gothic Cathedral Colonnade Arches seated cleanly behind the rear curb (y=282)
     const aw = env.mid_arches.w;
     const archScroll = Math.round(cx * 0.46);
     const startArch = -((archScroll % aw) + aw) % aw;
-    const archY = GROUND_Y - env.mid_arches.h; // 52, sits flush on stone bridge!
-    // Seamless dark gothic vaulted stone entablature spanning y=0..archY+2 above the arches
+    const archY = FLOOR_TOP_Y - env.mid_arches.h; // 26
     gAlb.g.fillStyle = "#161826";
     gAlb.g.fillRect(0, 0, W, archY + 2);
     gAlb.g.fillStyle = "#262b42";
@@ -1281,12 +1280,12 @@
       drawTri(archA, archN, archD, x, archY);
     }
 
-    // Layer 2: Stone Bridge Floor Tileset (1.0x world scroll!)
+    // Layer 2: 3/4 Elevated-Perspective Walkable Stone Bridge Floor (deck y=282..310, wall y=310..360!)
     const fw = env.bridge_floor.w;
     const flrScroll = Math.round(cx);
     const startFlr = -((flrScroll % fw) + fw) % fw;
     for (let x = startFlr; x < W + fw; x += fw) {
-      drawTri(flrA, flrN, flrD, x, GROUND_Y);
+      drawTri(flrA, flrN, flrD, x, FLOOR_TOP_Y);
     }
 
     // Layer 3: Floating Carved Gothic Stone Platforms (1.0x world scroll!)
@@ -1296,18 +1295,18 @@
       drawTri(platA, platN, platD, sx, pl.y - env.platform.topY);
     }
 
-    // Layer 4: Standing Gothic Braziers along the bridge (1.0x world scroll!)
+    // Layer 4: Standing Gothic Braziers along the rear bridge curb (BRAZIER_Y=290)
     for (const bx of BRAZIERS) {
       const sx = bx - cx - env.brazier.pivotX;
       if (sx + env.brazier.w < -16 || sx > W + 16) continue;
-      drawTri(brazA, brazN, brazD, sx, GROUND_Y - env.brazier.footY);
+      drawTri(brazA, brazN, brazD, sx, BRAZIER_Y - env.brazier.footY);
     }
 
     // Assemble up to 8 real-time 3D dynamic point lights!
     const lights = [];
 
     // 1) Nearest visible Gothic Braziers (warm flickering orange-crimson firelight!)
-    const flameYWorld = GROUND_Y - (env.brazier.footY - env.brazier.flameY);
+    const flameYWorld = BRAZIER_Y - (env.brazier.footY - env.brazier.flameY);
     const sortedBraziers = BRAZIERS.map((bx, idx) => ({
       bx,
       idx,
@@ -1335,14 +1334,14 @@
     if (player && player.state !== "death") {
       const isDash = player.dashTimer > 0;
       lights.push({
-        x: player.x - cx + player.facing * (isDash ? 8 : 16),
-        y: player.y - 54,
+        x: player.x - cx + player.facing * (isDash ? 6 : 12),
+        y: player.y - 34,
         z: 122,
-        radius: isDash ? 195 : 110,
+        radius: isDash ? 175 : 100,
         r: isDash ? 1.0 : 0.92,
         g: isDash ? 0.36 : 0.72,
         b: isDash ? 0.62 : 0.88,
-        intensity: isDash ? 1.95 : 0.58,
+        intensity: isDash ? 1.85 : 0.55,
       });
     }
 
@@ -1719,7 +1718,7 @@
         shadowY = Math.min(shadowY, pl.y);
       }
     }
-    drawShadow(player.x, shadowY, Math.max(0, shadowY - player.y), 24, rCamX);
+    drawShadow(player.x, shadowY, Math.max(0, shadowY - player.y), 15, rCamX);
 
     const blinkAlpha = (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 24) % 2 === 0) ? 0.45 : 1.0;
     const pAct = (player.state === "dash_glide" && opts.dashVfx) ? "dash_glide_vfx" : player.state;

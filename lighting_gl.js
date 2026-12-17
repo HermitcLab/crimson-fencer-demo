@@ -112,50 +112,64 @@ window.PixelLightRenderer = (() => {
       vec3 totalDiff = ambTerm + uMoonCol * (mDiff * uMoonInt * (1.0 - skyWeight * 0.55));
       vec3 totalSpec = uMoonCol * mSpec;
 
-      // 2) Up to 8 Dynamic 3D Point Lights (braziers, dash flash, boss slam, hit spark, cursor torch!)
-      // Depth-aware Z distance makes foreground stone arches & bridge blaze with light while far sky stays subtle!
+      // 2) Up to 8 Dynamic Point Lights (braziers, dash flash, boss slam, hit spark, cursor torch!)
+      //
+      // Pixel-art-faithful point-light model (fixes the "magnifying lens" look when a light passes over the background):
+      //   - The light hangs at ONE height above the whole scene plane. Per-pixel depth no longer bends the light
+      //     direction or the falloff: Depth-Anything depth is a smooth blob per layer, and feeding it into a light
+      //     only ~25-80px above the surface made a dome of shading that bulged columns and bricks outward.
+      //   - Falloff is in screen XY only, so every layer gets the same pool size instead of a per-layer hotspot disc.
+      //   - No broad Blinn highlight on flat stone. With nearly flat normals and the view straight on, Blinn makes a
+      //     round, additive, albedo-independent sheen under the light, which reads as a glass lens on the wall.
+      //     Only carved bevels (normals that tilt) catch a small glint, tinted by the stone's own colour.
+      //   - Normals are softened for point lights, and only relief within the SAME layer casts a point shadow, so a
+      //     near light cannot throw a magnified copy of a brazier or platform silhouette onto the parallax arches.
       float fgMask = smoothstep(0.16, 0.34, d);
+      vec3 nP = normalize(vec3(n.xy * 0.72, n.z));
+      float bevel = smoothstep(0.10, 0.38, length(n.xy));
       for (int i = 0; i < 8; i++) {
         if (i >= uNumLights) break;
         vec4 lp = uLightPos[i];
         vec4 lc = uLightCol[i];
         if (lc.w <= 0.001) continue;
 
-        vec3 lv = lp.xyz - P;
-        // Weight Z depth difference strongly so mid-arches & floor respond realistically to 3D light distance
-        vec3 lvScaled = vec3(lv.xy, lv.z * 1.15);
-        float dist = length(lvScaled);
+        vec2 dxy = lp.xy - q;
+        float dist = length(dxy);
         float rad = max(lp.w, 1.0);
         if (dist > rad * 2.4) continue;
 
-        vec3 lDir = lvScaled / max(dist, 1e-4);
-        float lam = max(dot(n, lDir), 0.0);
-        // Gentle wrap diffuse (0.22) so carved pixel stone bevels catch lush rim light
-        float wrapLam = clamp((dot(n, lDir) + 0.22) / 1.22, 0.0, 1.0);
+        // Constant light height above the scene plane (independent of per-pixel depth)
+        float lh = max(lp.z - uRelief * 0.35, 48.0);
+        vec3 lDir = normalize(vec3(dxy, lh));
+        // Gentle wrap diffuse (0.22) so carved pixel stone bevels catch rim light
+        float wrapLam = clamp((dot(nP, lDir) + 0.22) / 1.22, 0.0, 1.0);
         float att = 1.0 / (1.0 + (dist * dist) / (rad * rad));
         att *= smoothstep(rad * 2.4, rad * 0.55, dist);
 
-        // Quick 8-step local relief shadow for strong foreground point lights
+        // Short relief shadow from carvings in the same layer only (no cross-layer silhouette projection)
         float pOcc = 0.0;
         if (uShadow > 0.01 && d > 0.30 && lc.w > 0.85 && dist < rad * 1.5) {
-          float pFar = min(dist, 54.0);
+          vec3 P0 = vec3(q, zSurf);
+          float pFar = min(dist, 24.0);
           for (int k = 1; k <= 8; k++) {
-            vec3 ps = P + lDir * (pFar * float(k) / 8.0);
+            vec3 ps = P0 + lDir * (pFar * float(k) / 8.0);
             if (ps.x < 0.0 || ps.y < 0.0 || ps.x > uSize.x || ps.y > uSize.y) break;
             float hs = sampleDepth(ps.xy) * uRelief;
-            if (hs > zSurf + 2.5) {
+            if (hs > zSurf + 2.5 && hs < zSurf + 14.0) {
               pOcc = max(pOcc, clamp((hs - ps.z - 2.5) / 9.0, 0.0, 1.0));
             }
           }
         }
-        float pSh = 1.0 - (uShadow * 0.65) * pOcc;
-        float contrib = quant(wrapLam * att * pSh) * lc.w * mix(0.18, 1.0, fgMask);
+        float pSh = 1.0 - (uShadow * 0.5) * pOcc;
+        // 1.3x diffuse gain gives back the warmth the removed sheen used to add, but as albedo-tinted light
+        float contrib = quant(wrapLam * att * pSh) * lc.w * mix(0.18, 1.0, fgMask) * 1.3;
 
+        // Small bevel glint only (no flat-surface sheen disc), coloured by the albedo
         vec3 hVec = normalize(lDir + vec3(0.0, 0.0, 1.0));
-        float sp = pow(max(dot(n, hVec), 0.0), 26.0) * uSpec * att * pSh * lc.w * fgMask;
+        float sp = pow(max(dot(n, hVec), 0.0), 40.0) * uSpec * 0.35 * bevel * att * pSh * lc.w * fgMask;
 
         totalDiff += lc.rgb * contrib;
-        totalSpec += lc.rgb * sp;
+        totalSpec += lc.rgb * (0.35 + alb) * sp;
       }
 
       vec3 litCol = alb * totalDiff + totalSpec;
