@@ -1,6 +1,6 @@
 {
   "fencer": {
-    "w": 208,
+    "w": 240,
     "h": 112,
     "pivotX": 96,
     "pivotY": 98,
@@ -15,10 +15,10 @@
       },
       "run": {
         "file": "fencer68_run.png",
-        "frames": 10,
-        "fps": 12,
+        "frames": 27,
+        "fps": 14,
         "loop": true,
-        "label": "RUN"
+        "label": "RUN (BOUNCE)"
       },
       "jump_rise": {
         "file": "fencer68_jump_rise.png",
@@ -37,35 +37,35 @@
       "dash_glide": {
         "file": "fencer68_dash_glide.png",
         "frames": 10,
-        "fps": 12,
+        "fps": 18,
         "loop": true,
         "label": "DASH CLEAN"
       },
       "dash_glide_vfx": {
         "file": "fencer68_dash_glide_vfx.png",
         "frames": 10,
-        "fps": 12,
+        "fps": 18,
         "loop": true,
         "label": "DASH + VFX"
       },
       "thrust_b": {
         "file": "fencer68_thrust_b.png",
-        "frames": 11,
-        "fps": 14,
+        "frames": 10,
+        "fps": 16,
         "loop": false,
         "label": "THRUST QUICK"
       },
       "thrust_a": {
         "file": "fencer68_thrust_a.png",
-        "frames": 11,
-        "fps": 14,
+        "frames": 9,
+        "fps": 15,
         "loop": false,
         "label": "THRUST HEAVY"
       },
       "hit": {
         "file": "fencer68_hit.png",
         "frames": 11,
-        "fps": 12,
+        "fps": 16,
         "loop": false,
         "label": "HIT FLINCH"
       },

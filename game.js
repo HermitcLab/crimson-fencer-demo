@@ -539,19 +539,19 @@
     playSfx("hurt");
     addShake(6, 0.22);
     hitstop = 0.06;
-    spawnSparks(player.x, player.y - 54, 14, "#ff4b72", "#ffffff", 180);
-    addFlashLight(player.x, player.y - 54, 128, 1.0, 0.22, 0.36, 2.2, 165, 0.22);
-    spawnPopup(player.x, player.y - 102, `-${dmg}`, "#ff5e82");
+    spawnSparks(player.x, player.y - 34, 14, "#ff4b72", "#ffffff", 180);
+    addFlashLight(player.x, player.y - 34, 128, 1.0, 0.22, 0.36, 2.2, 165, 0.22);
+    spawnPopup(player.x, player.y - 66, `-${dmg}`, "#ff5e82");
     if (player.hp <= 0) {
       triggerPlayerDeath();
       return;
     }
-    player.hurtTimer = 0.36;
-    player.invulnTimer = 1.05;
+    player.hurtTimer = 0.62;
+    player.invulnTimer = 1.15;
     player.dashTimer = 0;
     player.atkTimer = 0;
-    player.vx = knockDir * 170;
-    player.vy = -140;
+    player.vx = knockDir * 155;
+    player.vy = -125;
     player.onGround = false;
     setPlayerState("hit");
   }
@@ -630,9 +630,9 @@
   const MAX_FALL = 520;
   const JUMP_VEL = -465;
   const DOUBLE_JUMP_VEL = -420;
-  const DASH_SPEED = 490;
-  const DASH_DUR = 0.22;
-  const DASH_CD = 0.34;
+  const DASH_SPEED = 415;
+  const DASH_DUR = 0.36;
+  const DASH_CD = 0.42;
 
   function updatePlayer(dt) {
     const p = player;
@@ -759,13 +759,13 @@
       p.atkTimer -= dt;
       p.vx *= Math.pow(0.02, dt);
       const activeHit = p.atkVariant === "thrust_b"
-        ? (p.animFrame >= 3 && p.animFrame <= 8)
-        : (p.animFrame >= 3 && p.animFrame <= 8);
+        ? (p.animFrame >= 4 && p.animFrame <= 7)
+        : (p.animFrame >= 3 && p.animFrame <= 6);
       if (activeHit && !p.atkHitDone) {
-        const reach = p.atkVariant === "thrust_a" ? 88 : 76;
-        const hx0 = p.facing > 0 ? p.x + 4 : p.x - reach;
-        const hx1 = p.facing > 0 ? p.x + reach : p.x - 4;
-        const hy0 = p.y - 58;
+        const reach = p.atkVariant === "thrust_a" ? 112 : 98;
+        const hx0 = p.facing > 0 ? p.x + 8 : p.x - reach;
+        const hx1 = p.facing > 0 ? p.x + reach : p.x - 8;
+        const hy0 = p.y - 54;
         const hy1 = p.y - 8;
         const dmg = p.atkVariant === "thrust_a" ? 24 : 16;
         let landed = false;
