@@ -7,7 +7,7 @@ Playable 2D side-scrolling pixel-art action platformer & boss arena built **end-
 - **Real-Time WebGL 2D Deferred Lighting**: Neural Normal Maps (`Marigold Normals v1.1` + 1× brick micro-bevel fusion) & Depth Maps (`Depth-Anything-V2-Large`, layer-stratified) with 16-step depth-height raymarched moonlight shadows, flickering brazier firelights, dash/thrust/boss-slam dynamic combat lights, and optional interactive cursor torch
 
 ## Live Demo
-Play directly at: **https://electrongirl.github.io/crimson-fencer-demo/**
+Play directly at: **https://hermitclab.github.io/crimson-fencer-demo/**
 
 ## Controls
 - `A` / `D` or `←` / `→` — Move
