@@ -5,6 +5,7 @@
  */
 (() => {
   const canvas = document.getElementById("game");
+  const stageWrap = document.querySelector(".stage-wrap");
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingEnabled = false;
 
@@ -12,6 +13,110 @@
   const H = 360;
   const WORLD_W = 1360;
   const GROUND_Y = 308;
+
+  // Strict Integer Physical-Pixel Scaling (zero fractional mixels even on 125%/150% HiDPI!)
+  let pixelScaleK = 1;
+  function fitCanvasInteger() {
+    if (!stageWrap) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = stageWrap.getBoundingClientRect();
+    // Reserve 4px for the 1px content-box border on each side
+    const availPhysW = Math.max(W, Math.floor((rect.width - 4) * dpr));
+    const availPhysH = Math.max(H, Math.floor((rect.height - 4) * dpr));
+    const k = Math.max(1, Math.floor(Math.min(availPhysW / W, availPhysH / H)));
+    pixelScaleK = k;
+    canvas.style.width = `${(W * k) / dpr}px`;
+    canvas.style.height = `${(H * k) / dpr}px`;
+  }
+  window.addEventListener("resize", fitCanvasInteger);
+  fitCanvasInteger();
+
+  // Crisp 1x Binary 5x7 Bitmap Pixel Font (ZERO anti-aliased browser fillText!)
+  const PIXEL_FONT = {
+    A: ["01110","10001","10001","11111","10001","10001","10001"],
+    B: ["11110","10001","10001","11110","10001","10001","11110"],
+    C: ["01111","10000","10000","10000","10000","10000","01111"],
+    D: ["11110","10001","10001","10001","10001","10001","11110"],
+    E: ["11111","10000","10000","11110","10000","10000","11111"],
+    F: ["11111","10000","10000","11110","10000","10000","10000"],
+    G: ["01111","10000","10000","10111","10001","10001","01111"],
+    H: ["10001","10001","10001","11111","10001","10001","10001"],
+    I: ["01110","00100","00100","00100","00100","00100","01110"],
+    J: ["00111","00010","00010","00010","10010","10010","01100"],
+    K: ["10001","10010","10100","11000","10100","10010","10001"],
+    L: ["10000","10000","10000","10000","10000","10000","11111"],
+    M: ["10001","11011","10101","10101","10001","10001","10001"],
+    N: ["10001","11001","10101","10011","10001","10001","10001"],
+    O: ["01110","10001","10001","10001","10001","10001","01110"],
+    P: ["11110","10001","10001","11110","10000","10000","10000"],
+    Q: ["01110","10001","10001","10001","10101","10010","01101"],
+    R: ["11110","10001","10001","11110","10100","10010","10001"],
+    S: ["01111","10000","10000","01110","00001","00001","11110"],
+    T: ["11111","00100","00100","00100","00100","00100","00100"],
+    U: ["10001","10001","10001","10001","10001","10001","01110"],
+    V: ["10001","10001","10001","10001","10001","01010","00100"],
+    W: ["10001","10001","10001","10101","10101","11011","10001"],
+    X: ["10001","10001","01010","00100","01010","10001","10001"],
+    Y: ["10001","10001","01010","00100","00100","00100","00100"],
+    Z: ["11111","00001","00010","00100","01000","10000","11111"],
+    "0": ["01110","10011","10101","10101","11001","10001","01110"],
+    "1": ["00100","01100","00100","00100","00100","00100","01110"],
+    "2": ["01110","10001","00001","00110","01000","10000","11111"],
+    "3": ["11110","00001","00001","01110","00001","00001","11110"],
+    "4": ["00010","00110","01010","10010","11111","00010","00010"],
+    "5": ["11111","10000","11110","00001","00001","10001","01110"],
+    "6": ["01110","10000","11110","10001","10001","10001","01110"],
+    "7": ["11111","00001","00010","00100","01000","01000","01000"],
+    "8": ["01110","10001","10001","01110","10001","10001","01110"],
+    "9": ["01110","10001","10001","01111","00001","00001","01110"],
+    "!": ["00100","00100","00100","00100","00100","00000","00100"],
+    "-": ["00000","00000","00000","11111","00000","00000","00000"],
+    ":": ["00000","00100","00100","00000","00100","00100","00000"],
+    "[": ["01110","01000","01000","01000","01000","01000","01110"],
+    "]": ["01110","00010","00010","00010","00010","00010","01110"],
+    "·": ["00000","00000","00000","00100","00000","00000","00000"],
+    ".": ["00000","00000","00000","00000","00000","00100","00100"],
+    " ": ["00000","00000","00000","00000","00000","00000","00000"],
+  };
+
+  function measurePixelText(str, scale = 1) {
+    return Math.max(0, str.length * 6 - 1) * scale;
+  }
+
+  function drawPixelText(targetCtx, str, x, y, color, scale = 1, align = "left", shadowColor = "#08090f") {
+    const s = String(str).toUpperCase();
+    const tw = measurePixelText(s, scale);
+    let ox = Math.round(x);
+    if (align === "center") ox = Math.round(x - tw / 2);
+    else if (align === "right") ox = Math.round(x - tw);
+    const oy = Math.round(y);
+
+    const plot = (dx, dy, col) => {
+      targetCtx.fillStyle = col;
+      for (let i = 0; i < s.length; i++) {
+        const glyph = PIXEL_FONT[s[i]] || PIXEL_FONT[" "];
+        const gx = ox + dx + i * 6 * scale;
+        for (let r = 0; r < 7; r++) {
+          const row = glyph[r];
+          for (let c = 0; c < 5; c++) {
+            if (row[c] === "1") targetCtx.fillRect(gx + c * scale, oy + dy + r * scale, scale, scale);
+          }
+        }
+      }
+    };
+    if (shadowColor) plot(scale, scale, shadowColor);
+    plot(0, 0, color);
+  }
+
+  function drawPixelEllipse(targetCtx, cx, cy, rx, ry, color) {
+    if (rx <= 0 || ry <= 0) return;
+    targetCtx.fillStyle = color;
+    const icx = Math.round(cx), icy = Math.round(cy);
+    for (let dy = -ry; dy <= ry; dy++) {
+      const span = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry + 0.25))));
+      if (span > 0) targetCtx.fillRect(icx - span, icy + dy, span * 2 + 1, 1);
+    }
+  }
 
   // Offscreen 1x G-Buffer canvases for WebGL Normal+Depth Deferred Lighting
   const makeBuf = () => {
@@ -1326,11 +1431,11 @@
     }
   }
 
-  function drawSpriteUnified(spec, actionName, frame, worldX, worldY, facing, nativeFacing, alpha = 1.0, whiteFlash = false) {
+  function drawSpriteUnified(spec, actionName, frame, worldX, worldY, facing, nativeFacing, alpha = 1.0, whiteFlash = false, rCamX = 0) {
     const act = spec.actions[actionName];
     const img = assets.img[act.file];
     if (!img) return;
-    const sx = Math.round(worldX - camX);
+    const sx = Math.round(worldX) - rCamX;
     const sy = Math.round(worldY);
     const flip = facing !== nativeFacing;
 
@@ -1347,15 +1452,12 @@
     ctx.restore();
   }
 
-  function drawShadow(worldX, groundY, alt, radius) {
-    const sx = Math.round(worldX - camX);
+  function drawShadow(worldX, groundY, alt, radius, rCamX = 0) {
+    const sx = Math.round(worldX) - rCamX;
     const fade = Math.max(0.22, 1.0 - alt / 220);
     const rx = Math.round(radius * fade);
     const ry = Math.max(2, Math.round(4 * fade));
-    ctx.fillStyle = `rgba(4, 6, 12, ${(0.60 * fade).toFixed(2)})`;
-    ctx.beginPath();
-    ctx.ellipse(sx, groundY + 2, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fill();
+    drawPixelEllipse(ctx, sx, Math.round(groundY) + 2, rx, ry, `rgba(4, 6, 12, ${(0.58 * fade).toFixed(2)})`);
   }
 
   // ───────────────────────────────────────────────────────────────────────────
@@ -1413,17 +1515,19 @@
       ctx.fillRect(gx, gy, fillW, 2);
     }
 
-    // Active Lighting View badge (top-right, when inspecting Normal/Depth/Albedo/Light-Only)
+    // Active Lighting View badge (top-right, crisp 1x pixel bitmap font!)
     if (opts.viewMode !== 0) {
       const txt = `G-BUFFER: ${VIEW_LABELS[opts.viewMode]}`;
-      ctx.font = "bold 9px monospace";
-      const tw = Math.ceil(ctx.measureText(txt).width) + 14;
-      ctx.fillStyle = "rgba(10, 13, 22, 0.85)";
-      ctx.fillRect(W - tw - 10, 10, tw, 18);
-      ctx.strokeStyle = "#6ed7ff";
-      ctx.strokeRect(W - tw - 10.5, 10.5, tw, 17);
-      ctx.fillStyle = "#eaf7ff";
-      ctx.fillText(txt, W - tw - 3, 22);
+      const tw = measurePixelText(txt, 1) + 12;
+      const bx = W - tw - 10;
+      ctx.fillStyle = "#0a0d16";
+      ctx.fillRect(bx, 10, tw, 15);
+      ctx.fillStyle = "#6ed7ff";
+      ctx.fillRect(bx, 10, tw, 1);
+      ctx.fillRect(bx, 24, tw, 1);
+      ctx.fillRect(bx, 10, 1, 15);
+      ctx.fillRect(bx + tw - 1, 10, 1, 15);
+      drawPixelText(ctx, txt, bx + 6, 14, "#eaf7ff", 1, "left", null);
     }
 
     // 2) Bottom-Center: Model-Generated Horned Gothic Boss HP Bar (shown in BOSS mode or once player nears Boss in ALL mode!)
@@ -1436,18 +1540,12 @@
       const by = H - bh + 1;
       const tr = ui.boss_bar.trough;
 
-      // Boss Name engraved cleanly inside a crisp dark pill right above the bar trough
-      ctx.font = "bold 9px monospace";
-      ctx.textAlign = "center";
-      const bTitle = opts.bossMode === "dummy" ? "ABYSS HORNED KNIGHT · DUMMY" : "ABYSS HORNED KNIGHT";
-      const btw = Math.ceil(ctx.measureText(bTitle).width) + 14;
-      ctx.fillStyle = "rgba(8, 10, 18, 0.78)";
-      ctx.fillRect(Math.round(W / 2 - btw / 2), by + 7, btw, 12);
-      ctx.fillStyle = "#08090f";
-      ctx.fillText(bTitle, W / 2 + 1, by + 17);
-      ctx.fillStyle = "#f0eaf8";
-      ctx.fillText(bTitle, W / 2, by + 16);
-      ctx.textAlign = "left";
+      // Boss Name in crisp 1x binary bitmap pixel font!
+      const bTitle = "ABYSS HORNED KNIGHT";
+      const btw = measurePixelText(bTitle, 1) + 12;
+      ctx.fillStyle = "rgba(8, 10, 18, 0.84)";
+      ctx.fillRect(Math.round(W / 2 - btw / 2), by + 7, btw, 11);
+      drawPixelText(ctx, bTitle, W / 2, by + 9, "#f0eaf8", 1, "center", "#08090f");
 
       // Draw frame first, then fill recessed trough with pixel-perfect crimson + delayed gold damage trail!
       ctx.drawImage(barImg, bx, by);
@@ -1461,10 +1559,8 @@
 
       ctx.fillStyle = "#180d14";
       ctx.fillRect(tx, ty, tw, th);
-      // Delayed golden damage-drain bar
       ctx.fillStyle = "#e6a64c";
       ctx.fillRect(tx, ty, Math.round(tw * trailFrac), th);
-      // Rich 3-tone crimson pixel HP fill
       const fwHp = Math.round(tw * hpFrac);
       if (fwHp > 0) {
         ctx.fillStyle = "#b81d44";
@@ -1476,30 +1572,23 @@
       }
     }
 
-    // 3) Center Victory / Defeat Overlay framed inside Model-Generated Gothic Plaque!
+    // 3) Center Victory / Defeat Overlay framed inside Model-Generated Gothic Plaque (crisp 1x/2x bitmap font!)
     if (banner) {
       const banImg = assets.img[ui.banner.file];
       const bx = Math.round((W - ui.banner.w) / 2);
       const by = Math.round((H - ui.banner.h) / 2) - 8;
-      ctx.fillStyle = "rgba(6, 8, 14, 0.55)";
+      ctx.fillStyle = "rgba(6, 8, 14, 0.58)";
       ctx.fillRect(0, 0, W, H);
       ctx.drawImage(banImg, bx, by);
-
-      ctx.textAlign = "center";
-      ctx.font = "bold 16px monospace";
-      ctx.fillStyle = "#08090f";
-      ctx.fillText(banner.title, W / 2 + 1, by + 29);
-      ctx.fillStyle = banner.color;
-      ctx.fillText(banner.title, W / 2, by + 28);
-
-      ctx.font = "bold 9px monospace";
-      ctx.fillStyle = "#d8dff2";
-      ctx.fillText(banner.sub, W / 2, by + 44);
-      ctx.textAlign = "left";
+      drawPixelText(ctx, banner.title, W / 2, by + 15, banner.color, 2, "center", "#08090f");
+      drawPixelText(ctx, banner.sub, W / 2, by + 36, "#d8dff2", 1, "center", "#08090f");
     }
   }
 
   function render() {
+    // Snap camera to ONE exact integer pixel per frame so background, platforms, shadows & sprites NEVER swim by ±1px!
+    const rCamX = Math.round(camX);
+
     ctx.save();
     if (shakeT > 0 && shakeMag > 0) {
       const ox = Math.round((Math.random() - 0.5) * 2 * shakeMag);
@@ -1508,16 +1597,15 @@
     }
 
     // 1) Real-Time WebGL Normal+Depth Lit Gothic Environment!
-    renderLitBackground(camX);
+    renderLitBackground(rCamX);
 
-    // Only draw foreground characters when NOT inspecting raw NORMAL/DEPTH G-Buffer (or keep translucent in NORMAL/DEPTH? Keeping them visible in LIT/ALBEDO and dimmed in NORMAL/DEPTH is super clear!)
     const fgAlphaScale = (opts.viewMode === 2 || opts.viewMode === 3) ? 0.25 : 1.0;
 
     // 2) Boss
     if (boss && hasBoss() && boss.deathFade > 0) {
-      drawShadow(boss.x, GROUND_Y, 0, 58);
+      drawShadow(boss.x, GROUND_Y, 0, 58, rCamX);
       if (boss.state === "slam" && boss.animFrame >= 4 && boss.animFrame <= 9) {
-        const tx = Math.round((boss.facing < 0 ? boss.x - 175 : boss.x - 10) - camX);
+        const tx = Math.round(boss.facing < 0 ? boss.x - 175 : boss.x - 10) - rCamX;
         ctx.fillStyle = "rgba(255, 65, 95, 0.28)";
         ctx.fillRect(tx, GROUND_Y - 3, 185, 5);
       }
@@ -1530,14 +1618,18 @@
         boss.facing,
         -1,
         boss.deathFade * fgAlphaScale,
-        boss.flashTimer > 0
+        boss.flashTimer > 0,
+        rCamX
       );
       if (opts.showDebug) {
-        const bx = Math.round(boss.x - camX);
-        ctx.strokeStyle = "#ffd966";
-        ctx.strokeRect(bx - 52, boss.y - 188, 104, 188);
+        const bx = Math.round(boss.x) - rCamX;
+        ctx.fillStyle = "#ffd966";
+        ctx.fillRect(bx - 52, boss.y - 188, 104, 1);
+        ctx.fillRect(bx - 52, boss.y - 1, 104, 1);
+        ctx.fillRect(bx - 52, boss.y - 188, 1, 188);
+        ctx.fillRect(bx + 51, boss.y - 188, 1, 188);
         ctx.fillStyle = "#ff4466";
-        ctx.fillRect(bx - 1, boss.y - 196, 2, 200);
+        ctx.fillRect(bx, boss.y - 196, 1, 200);
       }
     }
 
@@ -1556,9 +1648,9 @@
             if (m.x >= pl.x && m.x <= pl.x + pl.w && m.y < pl.y) mShY = Math.min(mShY, pl.y);
           }
         }
-        drawShadow(m.x, mShY, Math.max(0, mShY - m.y), m.kind === "abyss_slime" ? 22 : 24);
+        drawShadow(m.x, mShY, Math.max(0, mShY - m.y), m.kind === "abyss_slime" ? 22 : 24, rCamX);
 
-        const sx = Math.round(m.x - camX);
+        const sx = Math.round(m.x) - rCamX;
         const sy = Math.round(m.y);
         const flip = m.facing !== -1;
         ctx.save();
@@ -1582,8 +1674,8 @@
         ctx.restore();
 
         if (!m.dead && m.hp < m.maxHp) {
-          const bw = 34, bx = sx - bw / 2;
-          const by = (m.flying ? sy - 38 : sy - m.hbH - 12);
+          const bw = 34, bx = sx - 17;
+          const by = Math.round(m.flying ? sy - 38 : sy - m.hbH - 12);
           ctx.fillStyle = "#0a0c14";
           ctx.fillRect(bx - 1, by - 1, bw + 2, 5);
           ctx.fillStyle = "#321824";
@@ -1596,7 +1688,7 @@
 
     // 2.6) Cultist Mage Crimson Spell Orbs (crisp 1x pixel fireballs!)
     for (const pr of projectiles) {
-      const sx = Math.round(pr.x - camX);
+      const sx = Math.round(pr.x) - rCamX;
       const sy = Math.round(pr.y);
       ctx.fillStyle = "rgba(255, 52, 92, 0.35)";
       ctx.fillRect(sx - 7, sy - 7, 14, 14);
@@ -1610,13 +1702,13 @@
     const bSpec = assets.manifest.vfx.dash_burst;
     const bImg = assets.img[bSpec.file];
     for (const wb of worldBursts) {
-      const sx = Math.round(wb.x - camX);
+      const sx = Math.round(wb.x) - rCamX;
       const sy = Math.round(wb.y);
       ctx.save();
       ctx.globalAlpha = fgAlphaScale;
       ctx.translate(sx, sy);
       if (wb.facing < 0) ctx.scale(-1, 1);
-      ctx.drawImage(bImg, wb.frame * bSpec.w, 0, bSpec.w, bSpec.h, -bSpec.w / 2, -bSpec.h / 2, bSpec.w, bSpec.h);
+      ctx.drawImage(bImg, wb.frame * bSpec.w, 0, bSpec.w, bSpec.h, -(bSpec.w >> 1), -(bSpec.h >> 1), bSpec.w, bSpec.h);
       ctx.restore();
     }
 
@@ -1627,7 +1719,7 @@
         shadowY = Math.min(shadowY, pl.y);
       }
     }
-    drawShadow(player.x, shadowY, Math.max(0, shadowY - player.y), 24);
+    drawShadow(player.x, shadowY, Math.max(0, shadowY - player.y), 24, rCamX);
 
     const blinkAlpha = (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 24) % 2 === 0) ? 0.45 : 1.0;
     const pAct = (player.state === "dash_glide" && opts.dashVfx) ? "dash_glide_vfx" : player.state;
@@ -1640,29 +1732,37 @@
       player.facing,
       1,
       blinkAlpha * fgAlphaScale,
-      false
+      false,
+      rCamX
     );
 
     if (opts.showDebug) {
-      const px = Math.round(player.x - camX);
+      const px = Math.round(player.x) - rCamX;
       const py = Math.round(player.y);
       ctx.fillStyle = "rgba(255, 64, 96, 0.85)";
       ctx.fillRect(px, py - 140, 1, 150);
       ctx.fillStyle = "rgba(80, 240, 130, 0.85)";
       ctx.fillRect(px - 36, py, 72, 1);
-      ctx.strokeStyle = "#6ed7ff";
-      ctx.strokeRect(px - 20, py - 84, 40, 84);
+      ctx.fillStyle = "#6ed7ff";
+      ctx.fillRect(px - 20, py - 84, 40, 1);
+      ctx.fillRect(px - 20, py - 1, 40, 1);
+      ctx.fillRect(px - 20, py - 84, 1, 84);
+      ctx.fillRect(px + 19, py - 84, 1, 84);
       if (player.atkTimer > 0) {
         const reach = player.atkVariant === "thrust_a" ? 128 : 108;
         const hx0 = player.facing > 0 ? px + 8 : px - reach;
-        ctx.strokeStyle = "#ff4b72";
-        ctx.strokeRect(hx0, py - 88, reach - 8, 72);
+        const hw = reach - 8;
+        ctx.fillStyle = "#ff4b72";
+        ctx.fillRect(hx0, py - 88, hw, 1);
+        ctx.fillRect(hx0, py - 17, hw, 1);
+        ctx.fillRect(hx0, py - 88, 1, 72);
+        ctx.fillRect(hx0 + hw - 1, py - 88, 1, 72);
       }
     }
 
-    // 5) Crisp 1x particles & damage numbers
+    // 5) Crisp 1x particles & crisp 1x bitmap pixel damage numbers
     for (const pt of particles) {
-      const sx = Math.round(pt.x - camX);
+      const sx = Math.round(pt.x) - rCamX;
       if (sx < -4 || sx > W + 4) continue;
       ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife)) * fgAlphaScale;
       ctx.fillStyle = pt.color;
@@ -1670,24 +1770,20 @@
     }
     ctx.globalAlpha = 1;
 
-    ctx.font = "bold 10px monospace";
     for (const pp of popups) {
       ctx.globalAlpha = Math.max(0, Math.min(1, pp.life / pp.maxLife));
-      const sx = Math.round(pp.x - camX);
-      const sy = Math.round(pp.y);
-      ctx.fillStyle = "#080a10";
-      ctx.fillText(pp.text, sx + 1, sy + 1);
-      ctx.fillStyle = pp.color;
-      ctx.fillText(pp.text, sx, sy);
+      drawPixelText(ctx, pp.text, Math.round(pp.x) - rCamX, Math.round(pp.y), pp.color, 1, "center", "#080a10");
     }
     ctx.globalAlpha = 1;
 
-    // Optional cursor light indicator ring
+    // Optional cursor light crisp 1x pixel crosshair (zero AA arc!)
     if (opts.cursorTorch && mouse.inside) {
-      ctx.strokeStyle = "rgba(255, 224, 160, 0.75)";
-      ctx.beginPath();
-      ctx.arc(Math.round(mouse.x), Math.round(mouse.y), 5, 0, Math.PI * 2);
-      ctx.stroke();
+      const mx = Math.round(mouse.x), my = Math.round(mouse.y);
+      ctx.fillStyle = "#ffe0a0";
+      ctx.fillRect(mx - 4, my, 3, 1);
+      ctx.fillRect(mx + 2, my, 3, 1);
+      ctx.fillRect(mx, my - 4, 1, 3);
+      ctx.fillRect(mx, my + 2, 1, 3);
     }
 
     ctx.restore();
@@ -1716,13 +1812,14 @@
     render();
 
     if (readout && player) {
-      readout.textContent = `${VIEW_LABELS[opts.viewMode]} · ${player.state.toUpperCase()} [f${String(player.animFrame).padStart(2, "0")}] · BOSS:${boss ? boss.state.toUpperCase() : "OFF"}`;
+      readout.textContent = `PIXEL-PERFECT ${pixelScaleK}× (${W * pixelScaleK}×${H * pixelScaleK}) · ${VIEW_LABELS[opts.viewMode]} · ${player.state.toUpperCase()} [f${String(player.animFrame).padStart(2, "0")}]`;
     }
     pressed.clear();
     requestAnimationFrame(loop);
   }
 
   loadAllAssets().then(() => {
+    fitCanvasInteger();
     resetGame();
     document.getElementById("loading").classList.add("hidden");
     requestAnimationFrame(loop);
