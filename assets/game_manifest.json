@@ -1,9 +1,9 @@
 {
   "fencer": {
     "w": 240,
-    "h": 112,
+    "h": 128,
     "pivotX": 96,
-    "pivotY": 98,
+    "pivotY": 114,
     "facing": "right",
     "actions": {
       "idle": {
